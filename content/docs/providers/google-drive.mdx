@@ -30,8 +30,14 @@ TorrentDrive periodically checks each Google Drive profile's token validity and 
 
 - Healthy profiles display a **Healthy** badge and remaining free storage.
 - If a Google Drive account runs out of storage or its refresh token is revoked, TorrentDrive marks the
-  profile as **Quota Exceeded** or **Needs Re-auth** and automatically reroutes active uploads to
+  profile as **Quota Exceeded** or **Reconnect Required** and automatically reroutes active uploads to
   another healthy storage profile (unless the job is pinned to that drive).
+
+## Reconnecting, Switching OAuth Apps & Disconnecting
+
+- **In-Place Reconnect**: Open **Storage** → **Manage** on any Google Drive profile and click **Reconnect Google Drive** to refresh authorization without changing the profile ID used by active jobs. If you have multiple saved OAuth app credentials, select which OAuth app to authorize against before clicking **Reconnect Google Drive**.
+- **Re-adding the Same Account**: Completing **Connect Google Drive** with a Google account that is already connected updates that existing profile's tokens and linked OAuth app credential in place instead of creating a duplicate profile.
+- **Disconnecting with Active Jobs**: Disconnecting a profile automatically reassigns queued or downloading failover-enabled jobs to another healthy Google Drive profile when one is available. If no other healthy Google Drive profile is connected (or jobs are pinned or actively uploading), reconnect the profile in place or connect a replacement profile first.
 
 ## Data Privacy & Security
 
