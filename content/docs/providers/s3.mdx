@@ -36,7 +36,8 @@ Grant your IAM user access to your target bucket:
    - **Bucket Name**: your S3 bucket name
    - **Region**: e.g. `us-east-1` (or `auto` for Cloudflare R2)
    - **Access Key ID** and **Secret Access Key**
-   - **Endpoint URL** *(optional for AWS S3; required for R2, B2, Wasabi, MinIO)*
+   - **Endpoint URL**, an `https://` address. See the
+     [endpoint rules](/docs/providers/s3-compatible#endpoint-rules)
    - **Key Prefix** *(optional folder prefix inside the bucket)*
 3. Click **Save** — TorrentDrive validates bucket connectivity immediately.
 
@@ -51,6 +52,6 @@ Grant your IAM user access to your target bucket:
 
 ## Security Notes
 
-Credentials are stored in your container's PostgreSQL database on `torrentdrive-pgdata` and never
-leave your server — uploads stream directly from your host to your S3 endpoint. See
+Credentials are stored encrypted in your container's PostgreSQL database on `torrentdrive-pgdata`
+and never leave your server — uploads stream directly from your host to your S3 endpoint. See
 [Security](/docs/security) for volume protection guidance.

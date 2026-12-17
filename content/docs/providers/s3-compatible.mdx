@@ -5,6 +5,13 @@ description: Connect to Backblaze B2, MinIO, or any S3-compatible provider.
 
 TorrentDrive supports any S3-compatible storage endpoint. The setup follows the same flow as AWS S3 — only the endpoint URL differs.
 
+## Endpoint rules
+
+The endpoint must be an `https://` URL with no user name, query string or `..` in it. Private,
+loopback and link-local addresses, and names without a dot such as `minio`, are refused unless you
+allow them. Redirects are not followed, so use the address the provider serves from directly.
+Bucket names are 3 to 63 lowercase letters, numbers, dots and hyphens.
+
 ## Backblaze B2
 
 1. Create a **B2 bucket** in the [Backblaze dashboard](https://www.backblaze.com/)
@@ -17,6 +24,19 @@ TorrentDrive supports any S3-compatible storage endpoint. The setup follows the 
    - **Region**: `us-west-004` (or your region)
 
 ## MinIO (Self-Hosted)
+
+A MinIO server on your own network is an internal address, so allow it first. Set the host name or
+IP address, without scheme or port, and restart:
+
+```bash
+docker run -d ... \
+  -e SECURITY_ALLOWED_INTERNAL_HOSTS=192.168.1.100 \
+  -e SECURITY_ALLOW_INSECURE_S3_HTTP=true \
+  ghcr.io/torrentdrive/torrentdrive:latest
+```
+
+Several hosts are separated by commas. Leave `SECURITY_ALLOW_INSECURE_S3_HTTP` unset if your
+server has TLS: with `http://`, your keys and files cross the network unencrypted.
 
 1. Get your MinIO endpoint URL (e.g. `http://192.168.1.100:9000`)
 2. Get your MinIO access key and secret key

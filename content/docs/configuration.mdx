@@ -64,7 +64,8 @@ two copies agreed.
 
 These have no built-in default. The all-in-one image generates both on first boot and keeps them
 on the `torrentdrive-pgdata` volume, which is why you never set them by hand — but a split
-deployment, where nothing generates them, must supply them.
+deployment, where nothing generates them, must supply them. A split deployment must also set
+`Security__DataProtectionKeysPath` to a persistent volume shared by the API and every worker.
 
 <ConfigTable filter="required" />
 

@@ -38,9 +38,14 @@ docker exec torrentdrive cat /data/postgres/secrets.env
 Anyone with the volume, or root on the host, has all of these. That is the same trust boundary
 as the database itself.
 
-Your cloud credentials — Google OAuth client secrets, S3 keys, refresh tokens — are stored in
-the database **unencrypted**. They are protected by the volume, not by cryptography. Treat a
-database dump as equivalent to handing over access to the connected storage.
+Your cloud credentials (Google OAuth client secrets, S3 keys, refresh tokens) are encrypted
+before they reach the database. The keys are in `/data/postgres/dp-keys`, so a database dump on its
+own does not give access to your storage, but a copy of the whole volume does. Lose that directory
+and every storage account has to be connected again.
+
+If you run the backend images yourself, without the all-in-one image, set
+`Security__DataProtectionKeysPath` to a persistent volume shared by the API and all three workers.
+They refuse to start in a container without it.
 
 ## Your account
 
@@ -49,11 +54,32 @@ database dump as equivalent to handing over access to the connected storage.
   verification. Minimum 12 characters.
 - **No password reset.** Nothing on the server can send email. A lost password means
   recreating the instance.
-- Login tokens are valid for 7 days and cannot be revoked individually. Rotating `JWT_SECRET`
-  invalidates all of them at once.
+- Login tokens are valid for 7 days. Changing your password ends every session at once, as does
+  rotating `JWT_SECRET`. The API will not start with a secret shorter than 32 bytes.
+- `ADMIN_EMAIL` and `ADMIN_PASSWORD` stop working as soon as setup is complete or an account has
+  a stored password.
 
-There is no rate limiting on the login endpoint, only a fixed delay on failure. A long password
-is doing real work here.
+## Rate limits
+
+| Endpoint | Limit |
+|----------|-------|
+| Login | 10 a minute |
+| S3 configuration | 20 a minute |
+| Live storage health checks | 20 a minute |
+| Torrent analysis | bursts of 100, then 30 a minute |
+
+The login limit counts by the address that reaches the API. Behind the app's own proxy that is one
+address, so it caps sign-in attempts for the whole instance.
+
+## Outbound requests
+
+S3 endpoints, tracker scrapes, the torrent engine's HTTP requests and torrent file downloads cannot
+reach private, loopback or link-local addresses, including cloud metadata services. The check runs on
+the resolved IP address when the connection opens. Redirects are not followed. To reach a server on
+your own network, list it in `SECURITY_ALLOWED_INTERNAL_HOSTS`
+(see [S3-compatible storage](/docs/providers/s3-compatible)).
+
+The torrent engine's UDP tracker announces and peer connections are not filtered.
 
 ## What each port exposes
 
@@ -61,23 +87,23 @@ is doing real work here.
 |------|----------------|
 | 47100 — App | Login required |
 | 47200 — API | Bearer token, except `/api/health`, `/api/setup/*` and the OAuth callback |
-| 47200 — `/hangfire` | **None** |
+| 47200 — `/hangfire` | Direct requests from inside the container only |
 | 47500 — Grafana | Grafana's own login |
 | 47600 — Prometheus | **None** |
 
-Two of those need attention.
+### The Hangfire dashboard is closed to the network
 
-### The Hangfire dashboard is unauthenticated
+`/hangfire` shows job history, arguments and server state, and it can delete and requeue jobs. It
+has no login, so it answers only a request made directly over loopback on the machine running the
+API. Anything else gets `401`, including requests relayed by the app's `/proxy` path or by a
+reverse proxy.
 
-`/hangfire` on port 47200 is reachable by anyone who can reach the port. It shows job history,
-arguments and server state, and it can delete and requeue jobs.
+Under Docker that machine is the container, so a browser on the host cannot open the dashboard,
+even through a port published on `127.0.0.1`. Job history and controls are in the app itself.
+Running the API directly with `dotnet run`, it opens at `http://localhost:47200/hangfire`.
 
-There is no role system to gate it with yet. Until there is:
-
-- **Do not expose 47200 publicly.** The browser reaches the API through the frontend's
-  same-origin proxy on 47100, so a normal install does not need 47200 open at all.
-- If you do expose it, block `/hangfire` at your reverse proxy, or put HTTP basic auth in front
-  of it.
+Keep 47200 unpublished anyway: the browser reaches the API through the frontend's same-origin
+proxy on 47100.
 
 ### Prometheus is unauthenticated
 

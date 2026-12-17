@@ -94,9 +94,24 @@ docker inspect torrentdrive --format '{{json .Mounts}}'
 There is no password reset. If the password is genuinely lost, the account cannot be recovered —
 that is a consequence of having no mail server, not a bug.
 
-As a last resort, start the container with `ADMIN_EMAIL` and `ADMIN_PASSWORD` set to the
-*existing* account's email and a new password. The legacy path adopts that user row and rehashes
-it, preserving your jobs and storage profiles.
+As a last resort, reopen the setup wizard from the host. Until you finish it, anyone who can reach
+the instance can claim it, so block outside access first.
+
+```bash
+docker exec torrentdrive psql -U torrentdrive_user -d torrentdrive -c \
+  'UPDATE dev."Users" SET "PasswordHash" = NULL, "SecurityStamp" = md5(random()::text);
+   UPDATE dev."SystemSettings" SET "SetupCompletedAt" = NULL;'
+docker restart torrentdrive
+```
+
+Then complete the wizard with the *same* email address. It adopts the existing account, so your
+jobs and storage profiles are kept.
+
+## S3 says it cannot connect
+
+`Could not connect to the configured S3 endpoint.` covers DNS, TLS and network failures, and an
+address that resolves to a private network. The container log has the detail. For a server on your
+own network, see [S3-compatible storage](/docs/providers/s3-compatible).
 
 ## Google Drive will not connect
 

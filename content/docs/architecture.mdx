@@ -47,7 +47,8 @@ docker exec torrentdrive supervisorctl status
 3. **Reads instance settings** — Hangfire worker concurrency and observability toggles — from the
    `SystemSettings` table so changes saved in the UI **Settings** page apply on restart.
 4. **Exports runtime configuration**, mapping flat environment variables into the `Section__Key`
-   hierarchy expected by .NET configuration providers.
+   hierarchy expected by .NET configuration providers. This includes the directory for the keys that
+   encrypt stored credentials, `/data/postgres/dp-keys`.
 
 ## How a torrent becomes a file in your cloud storage
 

@@ -27,6 +27,15 @@ Database migrations run automatically at start. Watch for
 docker logs -f torrentdrive
 ```
 
+## Upgrading to the encrypted-credentials release
+
+- Sign in again once. Older login tokens are no longer accepted.
+- Stored storage credentials are encrypted on first start. Take the backup below first: an older
+  image cannot read them.
+- A MinIO or other S3 server on a private network, or one without TLS, needs
+  [to be allowed](/docs/providers/s3-compatible) before it can be reached.
+- Split deployments need the shared key volume described in [Security](/docs/security).
+
 ## Before a big upgrade: back up
 
 The one thing you cannot recreate is the `torrentdrive-pgdata` volume. It holds your account,
@@ -35,6 +44,7 @@ your storage credentials, your job history — **and the generated secrets**.
 ```bash
 docker exec torrentdrive pg_dump -U torrentdrive_user torrentdrive > torrentdrive-backup.sql
 docker exec torrentdrive cat /data/postgres/secrets.env > torrentdrive-secrets.env
+docker cp torrentdrive:/data/postgres/dp-keys ./torrentdrive-dp-keys
 ```
 
 PowerShell:
@@ -42,11 +52,21 @@ PowerShell:
 ```powershell
 docker exec torrentdrive pg_dump -U torrentdrive_user torrentdrive | Out-File -Encoding utf8 torrentdrive-backup.sql
 docker exec torrentdrive cat /data/postgres/secrets.env | Out-File -Encoding utf8 torrentdrive-secrets.env
+docker cp torrentdrive:/data/postgres/dp-keys ./torrentdrive-dp-keys
 ```
 
 Keep `torrentdrive-secrets.env` somewhere safe and private — it contains the database password
 and the token signing keys. Restoring the database without it leaves everyone logged out and
 the database password mismatched.
+
+`torrentdrive-dp-keys` decrypts the storage credentials in the dump. Keep it just as private, and
+keep it apart from the dump if you can. Without it you have to reconnect every storage account. To
+restore it into a new container:
+
+```bash
+docker cp ./torrentdrive-dp-keys/. torrentdrive:/data/postgres/dp-keys
+docker restart torrentdrive
+```
 
 ## Restoring
 
