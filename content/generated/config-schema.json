@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "generatedBy": "TorrentDrive.Core.Configuration.ConfigSchema",
-  "productVersion": "2.7.4",
+  "productVersion": "2.8.0",
   "entries": [
     {
       "envName": "JWT_SECRET",
@@ -191,6 +191,33 @@
       "configKey": "Redis:ConnectionString",
       "description": "Redis endpoint. Set directly only in the split topology; the all-in-one image points this at its own bundled Redis and ignores anything you set.",
       "default": "127.0.0.1:6379",
+      "type": "string",
+      "secret": false,
+      "required": false
+    },
+    {
+      "envName": "SECURITY_ALLOWED_INTERNAL_HOSTS",
+      "configKey": "Security:AllowedInternalHosts",
+      "description": "Comma-separated host names or IP addresses on a private network that may be reached, for example a self-hosted MinIO.",
+      "default": "empty; every internal destination is blocked",
+      "type": "string",
+      "secret": false,
+      "required": false
+    },
+    {
+      "envName": "SECURITY_ALLOW_INSECURE_S3_HTTP",
+      "configKey": "Security:AllowInsecureS3Http",
+      "description": "Allow http:// S3 endpoints. Credentials and data then cross the network unencrypted.",
+      "default": "false",
+      "type": "boolean",
+      "secret": false,
+      "required": false
+    },
+    {
+      "envName": "SECURITY_DATA_PROTECTION_KEYS_PATH",
+      "configKey": "Security:DataProtectionKeysPath",
+      "description": "Directory holding the keys that encrypt stored S3 and OAuth credentials. Must be a persistent volume shared by the API and every worker. Losing it means reconnecting every storage account.",
+      "default": "/data/postgres/dp-keys in the all-in-one image; required in other containers",
       "type": "string",
       "secret": false,
       "required": false
